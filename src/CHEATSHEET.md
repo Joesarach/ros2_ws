@@ -1,6 +1,7 @@
 Commonly used commands:
-<!-- "CTRL" + "/" = quick way to comment -->
-<!-- cd ../.. -->
+"CTRL" + "/" = quick way to comment
+cd ../..
+"--symlink-instal" : you don't need to build again after modifying the code
 
 -----------------------------------
 OOP Python Code Template for Nodes
@@ -64,7 +65,13 @@ int main(int argc, char **argv)
 " ros2 run turtlesim turtle_teleop_key " 
 - Publishing in turtlesim:
 " ros2 topic pub -r 2 /turtle1/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 1.0}, angular:{z: 1.0}}" "
+
 ---------------
+COLCON BUILD:
+make sure youre in ros2 workspace -> cd ros2_ws
+- "colcon build" -> builds all packages inside the folder
+- "colcon build --packages-select my_py_pkg" -> builds select package
+- "colcon build --packages-select my_py_pkg --symlink-install" #gives the ability to run it without installing again, after making changes---------------
 Activity:
 - go to the folder containing the nodes: " cd ros2_ws/src/my_py_pkg/my_py_pkg/ " -> ls to see the nodes
 - add a new node: " touch number_publisher.py "
@@ -84,11 +91,28 @@ Activity:
 - Create an exacutable on setup.py: "number_publisher = my_py_pkg.number_publisher:main",
 - Build the package in ros2_ws: "colcon build --packages-select my_py_pkg --symlink-install"
 ---------------
-COLCON BUILD:
-make sure youre in ros2 workspace -> cd ros2_ws
-- "colcon build" -> builds all packages inside the folder
-- "colcon build --packages-select my_py_pkg" -> builds select package
-- "colcon build --packages-select my_py_pkg --symlink-install" #gives the ability to run it without installing again, after making changes
----------------
 - "rqt" or "rqt_graph"
 source terminal , then run node(s)
+
+
+---------------
+Activity:
+- go to the folder containing the nodes: " cd ros2_ws/src/my_py_pkg/my_py_pkg/ " -> ls to see the nodes
+- add a new node: " touch number_publisher.py "
+- make it executable: " chmod +x number_publisher.py "
+- -> open VsCode and go into the newly created node file -> paste the template -> modify names
+- add the interface in the node: " from example_interfaces.msg import Int64 " (make sure the package.xml has the dependency "example_interfaces" installed)
+- Create a publisher in the constructor: " self.number_publisher_ = self.create_publisher(Int64, "number", 10) "
+- Create a function to publish a message on that topic: "
+        msg = Int64()
+        msg.data = self.number_ 
+        self.number_publisher_.publish(msg)
+        "
+- Call frequency(every 1.0 sec): " 
+        self.number_timer_ = self.create_timer(1.0, self.publish_number)
+        self.get_logger().info("Number publisher has been started.")
+    "
+- Create an exacutable on setup.py: "number_publisher = my_py_pkg.number_publisher:main",
+- Build the package in ros2_ws: "colcon build --packages-select my_py_pkg --symlink-install"
+- Go back and "source .bashrc" all terminals or close and open new ones
+----------------
