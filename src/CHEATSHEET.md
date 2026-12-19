@@ -115,4 +115,40 @@ Activity:
 - Create an exacutable on setup.py: "number_publisher = my_py_pkg.number_publisher:main",
 - Build the package in ros2_ws: "colcon build --packages-select my_py_pkg --symlink-install"
 - Go back and "source .bashrc" all terminals or close and open new ones
+---------------
+---------------
+Service Server (AddTwoInts):
+- (optional) check the service interface fields in terminal: " ros2 interface show example_interfaces/srv/AddTwoInts "
+- go to the folder containing the nodes: " cd ros2_ws/src/my_py_pkg/my_py_pkg/ " -> ls to see the nodes
+- add a new node: " touch add_two_ints_server.py "
+- make it executable: " chmod +x add_two_ints_server.py "
+- -> open VsCode (" code . " from ros2_ws/src) and go into the newly created node file -> paste the template -> modify names (AddTwoIntsServerNode, "add_two_ints_server")
+- add the service interface at the top of the node: " from example_interfaces.srv import AddTwoInts " (make sure package.xml has the dependency "example_interfaces")
+- Create a service server in the constructor (__init__): "
+        self.server_ = self.create_service(
+            AddTwoInts, "add_two_ints", self.callback_add_two_ints)
+        self.get_logger().info("Add Two Ints server has been started.")
+    "
+- Create the callback function inside the class (indented 4 spaces, aligned with def __init__): "
+    def callback_add_two_ints(self, request: AddTwoInts.Request, response: AddTwoInts.Response):
+        response.sum = request.a + request.b
+        self.get_logger().info(str(request.a) + " + " +
+                               str(request.b) + " = " + str(response.sum))
+        return response
+    "
+- Create an executable in setup.py (inside console_scripts): "add_two_ints_server = my_py_pkg.add_two_ints_server:main",
+- Build the package in ros2_ws: " colcon build --packages-select my_py_pkg --symlink-install "
+- Go back and " source ~/.bashrc " all terminals or close and open new ones
+- Run the server in terminal 1: " ros2 run my_py_pkg add_two_ints_server "
+- Test the service in terminal 2: " ros2 service call /add_two_ints example_interfaces/srv/AddTwoInts "{a: 3, b: 7}" "
+----------------
+#Good practice using turtlesim (no opening the code and finding everything form the terminal)
+- list/show all the commands:
+"ros2 service list"
+- find the interface/path for the selected command:
+"ros2 service type /(command)"
+- get the instructions/what you need to provide:
+"ros2 interface show (command interface)"
+- r
+"ros2 service call /(command) (interface) "{(provide requirements)}"
 ----------------
