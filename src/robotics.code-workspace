@@ -1,0 +1,26 @@
+{
+    "folders": [
+        {
+            "path": "../../printarm_ws"
+        }
+    ],
+    "settings": {
+        "ROS2.distro": "jazzy",
+        "python.autoComplete.extraPaths": [
+            "/home/yusuf/printarm_ws/build/p1s_collector_pkg",
+            "/home/yusuf/printarm_ws/install/p1s_collector_pkg/lib/python3.12/site-packages",
+            "/home/yusuf/ros2_ws/build/my_py_pkg",
+            "/home/yusuf/ros2_ws/install/my_py_pkg/lib/python3.12/site-packages",
+            "/opt/ros/jazzy/opt/gz_math_vendor/lib/python",
+            "/opt/ros/jazzy/lib/python3.12/site-packages"
+        ],
+        "python.analysis.extraPaths": [
+            "/home/yusuf/printarm_ws/build/p1s_collector_pkg",
+            "/home/yusuf/printarm_ws/install/p1s_collector_pkg/lib/python3.12/site-packages",
+            "/home/yusuf/ros2_ws/build/my_py_pkg",
+            "/home/yusuf/ros2_ws/install/my_py_pkg/lib/python3.12/site-packages",
+            "/opt/ros/jazzy/opt/gz_math_vendor/lib/python",
+            "/opt/ros/jazzy/lib/python3.12/site-packages"
+        ]
+    }
+}
