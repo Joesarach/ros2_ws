@@ -719,3 +719,241 @@ ros2 run my_py_pkg number_publisher --ros-args -r __node:=number_publisher2 --pa
 </div>
 
 </details>
+
+
+
+
+<details open>
+<summary style="cursor:pointer; border-bottom:2px solid #FFD166; padding-bottom:8px; margin:44px 0 18px 0;"><span style="display:inline-flex; align-items:center; gap:14px; vertical-align:middle;"><span style="color:#FFD166; font-size:2.2em; font-weight:800; line-height:1;">09</span><span style="display:inline-flex; flex-direction:column; line-height:1.2;"><span style="color:#FFD166; font-size:0.7em; font-weight:700; letter-spacing:0.16em;">SECTION</span><span style="font-size:1.4em; font-weight:700;">Launch Files (XML, Python, Remapping &amp; Config YAML)</span></span></span></summary>
+
+Launch files start multiple nodes across different packages in one terminal. (Swap `my_robot_bringup` for your own `<robot_name>_bringup` package name.)
+
+<div style="border-left:3px solid #3DD68C; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">01</b> &nbsp;<b style="color:#3DD68C; font-size:0.78em; letter-spacing:0.1em;">TERMINAL</b> &nbsp; **Create &amp; clean the bringup package**
+```bash
+cd ~/ros2_ws/src                                  # 1. go to src/ folder
+ros2 pkg create my_robot_bringup                  # 2. create pkg (--build-type ament_cmake is optional; it's the automatic default)
+cd ~/ros2_ws/src/my_robot_bringup                 # 3. move into new package
+ls                                                # 4. check default folders
+rm -rf include/ src/                              # 5. remove unused C++ folders
+mkdir launch                                      # 6. create launch/ folder
+touch launch/number_app.launch.xml                # 7. create launch FILE inside launch/ (or .launch.py)
+code ~/ros2_ws                                    # 8. open workspace root in VS Code
+```
+
+</div>
+
+<div style="border-left:3px solid #6CB6FF; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">02</b> &nbsp;<b style="color:#6CB6FF; font-size:0.78em; letter-spacing:0.1em;">VS CODE</b> &nbsp; **Register `launch/` in `CMakeLists.txt` &amp; deps in `package.xml`** · save with <kbd>Ctrl</kbd> + <kbd>S</kbd>
+Open `~/ros2_ws/src/my_robot_bringup/CMakeLists.txt`. Keep the top lines (`cmake_minimum_required`, `project`, compiler flags), optionally delete `if(BUILD_TESTING)...endif()`, and install `launch` right before `ament_package()`:
+```cmake
+find_package(ament_cmake REQUIRED)
+
+install(DIRECTORY
+  launch
+  DESTINATION share/${PROJECT_NAME}/
+)
+
+ament_package()
+```
+Open `~/ros2_ws/src/my_robot_bringup/package.xml` and list every package whose nodes you launch under `<buildtool_depend>ament_cmake</buildtool_depend>`:
+```xml
+  <exec_depend>my_py_pkg</exec_depend>
+  <exec_depend>my_cpp_pkg</exec_depend>
+```
+
+</div>
+
+<div style="border-left:3px solid #6CB6FF; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">03</b> &nbsp;<b style="color:#6CB6FF; font-size:0.78em; letter-spacing:0.1em;">VS CODE</b> &nbsp; **Basic Launch Files (XML, Python &amp; Include)** · save with <kbd>Ctrl</kbd> + <kbd>S</kbd>
+
+**3A. Basic XML (`launch/number_app.launch.xml`)** — same as running `ros2 run <pkg> <exec>` for each node:
+```xml
+<launch>
+    <node pkg="my_py_pkg" exec="number_publisher" />
+    <node pkg="my_cpp_pkg" exec="number_counter" />
+</launch>
+```
+
+**3B. Basic Python (`launch/number_app.launch.py`)** — create with `touch launch/number_app.launch.py` (or New File in VS Code):
+```python
+from launch import LaunchDescription
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    ld = LaunchDescription()
+
+    number_publisher = Node(
+        package="my_py_pkg",
+        executable="number_publisher"
+    )
+
+    number_counter = Node(
+        package="my_cpp_pkg",
+        executable="number_counter"
+    )
+
+    ld.add_action(number_publisher)
+    ld.add_action(number_counter)
+
+    return ld
+```
+
+**3C. Bring a Python launch file into XML** — create a **separate** XML file inside `launch/` (e.g., `launch/number_app_from_python.launch.xml`):
+```xml
+<launch>
+    <include file="$(find-pkg-share my_robot_bringup)/launch/number_app.launch.py" />
+</launch>
+```
+
+</div>
+
+<div style="border-left:3px solid #3DD68C; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">04</b> &nbsp;<b style="color:#3DD68C; font-size:0.78em; letter-spacing:0.1em;">TERMINAL</b> &nbsp; **Build, source &amp; launch** *(repeat after adding new files or editing `CMakeLists.txt`)*
+```bash
+cd ~/ros2_ws                                        # 1. workspace root
+colcon build --packages-select my_robot_bringup     # 2. build (add --symlink-install to live-edit existing launch/YAML files)
+source install/setup.bash                           # 3. source workspace (or: source ~/.bashrc)
+
+ros2 launch my_robot_bringup number_app.launch.xml  # 4a. run XML launch file
+ros2 launch my_robot_bringup number_app.launch.py   # 4b. run Python launch file
+```
+
+</div>
+
+<div style="border-left:3px solid #6CB6FF; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">05</b> &nbsp;<b style="color:#6CB6FF; font-size:0.78em; letter-spacing:0.1em;">VS CODE</b> &nbsp; **Renaming Nodes &amp; Remapping Topics** · save with <kbd>Ctrl</kbd> + <kbd>S</kbd>, then build–source–run
+
+**XML** — drop `/` from `<node ...>`, add `name="..."`, put `<remap>` inside, and close with `</node>`:
+```xml
+<launch>
+    <node pkg="my_py_pkg" exec="number_publisher" name="my_number_publisher">
+        <remap from="/number" to="/my_number" />
+    </node>
+
+    <node pkg="my_cpp_pkg" exec="number_counter" name="my_number_counter">
+        <remap from="/number" to="/my_number" />
+    </node>
+</launch>
+```
+
+**Python** — add `name` and `remappings` inside `Node(...)`:
+```python
+    number_counter = Node(
+        package="my_cpp_pkg",
+        executable="number_counter",
+        name="my_number_counter",
+        remappings=[("/number", "/my_number")]
+    )
+```
+
+</div>
+
+<div style="border-left:3px solid #6CB6FF; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">06</b> &nbsp;<b style="color:#6CB6FF; font-size:0.78em; letter-spacing:0.1em;">VS CODE</b> &nbsp; **Set Parameters Inline (Quick Method)** · save with <kbd>Ctrl</kbd> + <kbd>S</kbd>, then build–source–run
+
+**XML** — add `<param>` tags inside `<node>...</node>`:
+```xml
+    <node pkg="my_py_pkg" exec="number_publisher" name="my_number_publisher">
+        <remap from="/number" to="/my_number" />
+        <param name="number" value="6" />
+        <param name="timer_period" value="1.5" />
+    </node>
+```
+
+**Python** — add `parameters` right under `remappings`:
+```python
+    number_publisher = Node(
+        package="my_py_pkg",
+        executable="number_publisher",
+        name="my_number_publisher",
+        remappings=[("/number", "/my_number")],
+        parameters=[
+            {"number": 12},
+            {"timer_period": 1.3}
+        ]
+    )
+```
+
+</div>
+
+<div style="border-left:3px solid #3DD68C; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">7A</b> &nbsp;<b style="color:#3DD68C; font-size:0.78em; letter-spacing:0.1em;">TERMINAL</b> &nbsp; **Package YAML Config: Create `config/` folder** *(replaces loose `~/yaml_params/` files)*
+```bash
+cd ~/ros2_ws/src/my_robot_bringup                 # 1. go inside bringup package (next to launch/)
+mkdir config                                      # 2. create config/ folder
+touch config/number_app.yaml                      # 3. create YAML file inside config/
+```
+
+</div>
+
+<div style="border-left:3px solid #6CB6FF; padding-left:14px; margin:16px 0;">
+
+<b style="color:#FFD166;">7B</b> &nbsp;<b style="color:#6CB6FF; font-size:0.78em; letter-spacing:0.1em;">VS CODE</b> &nbsp; **Register `config/`, write YAML &amp; load it** · save with <kbd>Ctrl</kbd> + <kbd>S</kbd>, then build–source–run
+
+**1. Update `CMakeLists.txt`** — add `config` next to `launch` with a space (same for any future folder you add):
+```cmake
+install(DIRECTORY
+  launch config
+  DESTINATION share/${PROJECT_NAME}/
+)
+```
+
+**2. Write `config/number_app.yaml`** — top line MUST match `name="..."` in the launch file (2-space indent, double underscore `ros__parameters:`, space after colons):
+```yaml
+/my_number_publisher:
+  ros__parameters:
+    number: 6
+    timer_period: 1.5
+```
+
+**3. Load YAML in XML** — delete or comment out inline `<param>` lines (<kbd>Ctrl</kbd> + <kbd>/</kbd>) and add `<param from=... />`:
+```xml
+    <node pkg="my_py_pkg" exec="number_publisher" name="my_number_publisher">
+        <remap from="/number" to="/my_number" />
+        <!-- <param name="number" value="6" />
+        <param name="timer_period" value="1.5" /> -->
+        <param from="$(find-pkg-share my_robot_bringup)/config/number_app.yaml" />
+    </node>
+```
+
+**4. Load YAML in Python** — build the package path with `get_package_share_directory` and pass `[param_config]`:
+```python
+from ament_index_python.packages import get_package_share_directory
+import os
+
+# Inside generate_launch_description():
+    param_config = os.path.join(
+        get_package_share_directory("my_robot_bringup"),
+        "config", "number_app.yaml"
+    )
+
+    number_publisher = Node(
+        package="my_py_pkg",
+        executable="number_publisher",
+        name="my_number_publisher",
+        remappings=[("/number", "/my_number")],
+        parameters=[param_config]
+    )
+```
+
+</div>
+
+<div style="border-left:3px solid #FF6B6B; padding-left:14px; margin:10px 0 20px 0;">
+
+<b style="color:#FF6B6B; font-size:0.8em; letter-spacing:0.08em;">⚠ GOTCHAS</b>
+* **Self-closing XML tags:** Plain nodes end with `/>`. Once you nest `<remap>` or `<param>` inside, drop the `/` from the opening `<node ...>` tag and close with `</node>`.
+* **Exact name matching:** `$(find-pkg-share ...)` / `get_package_share_directory(...)` must match your exact bringup package name, and `/my_number_publisher:` in YAML must match `name="..."` in your launch file (or use `/**:` for any node).
+* **Rebuild after structural edits:** Adding new files (`config/`, new `.launch` or `.yaml` files) or editing `CMakeLists.txt` always requires `colcon build --packages-select my_robot_bringup` + `source install/setup.bash`.
+
+</div>
+
+</details>
